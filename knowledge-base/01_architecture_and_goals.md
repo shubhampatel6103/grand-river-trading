@@ -1,7 +1,7 @@
 # Trader Platform --- Architecture & Project Goals
 
 **Document:** `01_architecture_and_goals.md`\
-**Version:** 1.1\
+**Version:** 1.2\
 **Status:** Proposed baseline for prototype v1\
 **Date:** 2026-12-29
 
@@ -440,6 +440,13 @@ hindsight-selected. Point-in-time index membership with delisted price
 history is deferred until a suitable data source is found.
 
 ## 10. Technology baseline
+
+**Decided in Phase 1:** `uv` manages one `trader` project. Layers are
+subpackages sharing one `pyproject.toml` and `uv.lock`. `core` imports no
+other layer, enforced by a test.
+
+**Recorded so far:** Python 3.12, Pydantic, PyYAML, pytest, Ruff.
+
 
   -----------------------------------------------------------------------------
   Concern                 Initial choice          Notes

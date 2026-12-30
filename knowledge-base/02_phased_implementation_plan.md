@@ -1,7 +1,7 @@
 # Trader Platform --- Phased Implementation Plan
 
 **Document:** `02_phased_implementation_plan.md`\
-**Version:** 1.1\
+**Version:** 1.2\
 **Status:** Proposed baseline for prototype v1\
 **Date:** 2026-12-29
 
@@ -95,6 +95,11 @@ Phases can overlap modestly, but do not skip exit criteria.
 -   Package imports from the `src/` layout.
 
 ## 4. Phase 1 --- Core foundation
+
+**Status (2026-12-29):** code delivered. `core` tests are confirmed on
+Windows; config, logging, CLI and the fresh-clone check are not yet
+reported. Details are in `03_phase_1_foundation_spec.md`, section 0.
+Next decision: the Phase 2 data vendor.
 
 **Detailed implementation specification is in
 `03_phase_1_foundation_spec.md`.**

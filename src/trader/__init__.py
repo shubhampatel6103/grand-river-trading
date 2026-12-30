@@ -1,0 +1,1 @@
+"""Systematic trading platform."""

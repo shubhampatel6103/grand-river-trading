@@ -1,11 +1,55 @@
 # Phase 1 --- Core Foundation: Detailed Implementation Specification
 
 **Document:** `03_phase_1_foundation_spec.md`\
-**Version:** 1.1\
-**Status:** Implementation specification\
+**Version:** 1.2\
+**Status:** Code delivered; Windows verification in progress\
 **Date:** 2026-12-29
 
 ------------------------------------------------------------------------
+
+## 0. Implementation record (2026-12-29)
+
+Where this section differs from the text below, this section applies.
+
+### Delivery status
+
+| Chunk | Passed on Linux (Python 3.12) | Confirmed on Windows |
+|---|---|---|
+| `uv` setup, `trader` package | n/a | Yes (hello message) |
+| Tool config, `core` types, clock, tests | Yes | Yes (tests) |
+| Config files, loader, tests | Yes | Not yet reported |
+| Logging, CLI, README, `.env.example` | Yes (43 tests, Ruff) | Not yet reported |
+| Fresh-clone check | n/a | Not yet reported |
+
+### Decisions made while building
+
+-   One `trader` project with subpackages. No `uv` workspace.
+-   Python 3.12 pinned in `.python-version`. Work branch:
+    `phase-1-foundation`. Terminal: cmd.
+-   Runtime: `pydantic`, `pyyaml`, `tzdata`. Dev: `pytest`, `ruff`.
+    No `pydantic-settings`, no type checker.
+-   Ruff: line length 100; rules E, F, I, UP, B, DTZ.
+-   Symbols: 1--5 letters, optional dot and one class letter (`BRK.B`).
+    Hyphens and digits are rejected.
+-   Prices are positive, finite floats. Volume is a non-negative integer.
+    `Decimal` for the ledger is still open.
+-   A `1d` bar starts and ends on the same New York date. A `1h` bar is at
+    most one hour. Exchange-calendar checks are Phase 2.
+-   `backtest.yaml` records `fill_convention: next_bar_open` only.
+    Base currency is USD only.
+-   Config paths must be relative. Duplicate and unknown keys are errors.
+    No environment variable overrides.
+-   Logs go to stderr in UTC. No log files yet.
+-   CLI: `argparse`; `--config` defaults to `configs/base.yaml`; exit code
+    1 on configuration errors.
+-   Script entry point: `trader = "trader.cli.main:main"`.
+
+### Deferred
+
+-   `interfaces.py` (data, strategy and execution protocols): added when
+    first used. The `Clock` protocol is in `clock.py`.
+-   `DatasetMetadata`: Phase 2. `TargetPositionIntent` and
+    `ExperimentMetadata`: Phase 3.
 
 ## 1. Purpose
 
@@ -112,7 +156,6 @@ trader/
 │       │   ├── enums.py
 │       │   ├── exceptions.py
 │       │   ├── models.py
-│       │   ├── interfaces.py
 │       │   ├── clock.py
 │       │   └── config.py
 │       ├── monitoring/
@@ -124,6 +167,7 @@ trader/
 └── tests/
     ├── unit/
     │   ├── test_models.py
+    │   ├── test_architecture.py
     │   ├── test_config.py
     │   ├── test_clock.py
     │   └── test_logging.py
@@ -357,7 +401,7 @@ it; Phase 1 does not require an external logging service.
 
 Provide a minimal entry point, for example:
 
-``` powershell
+``` bat
 uv run trader --help
 uv run trader info
 uv run trader validate-config --config configs/base.yaml

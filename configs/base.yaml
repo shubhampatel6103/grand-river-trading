@@ -1,0 +1,9 @@
+app:
+  name: trader
+  environment: development
+  log_level: INFO
+
+# Relative to the repo root
+paths:
+  data_dir: data
+  log_dir: logs
