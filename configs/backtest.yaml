@@ -1,0 +1,3 @@
+# Convention only: the backtester does not exist yet.
+backtest:
+  fill_convention: next_bar_open

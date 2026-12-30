@@ -1,0 +1,6 @@
+market:
+  region: US
+  timezone: America/New_York
+  storage_timezone: UTC
+  supported_timeframes: [1h, 1d]
+  session_policy: regular_hours
