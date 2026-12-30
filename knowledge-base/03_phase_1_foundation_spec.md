@@ -1,9 +1,9 @@
 # Phase 1 --- Core Foundation: Detailed Implementation Specification
 
 **Document:** `03_phase_1_foundation_spec.md`\
-**Version:** 1.0\
+**Version:** 1.1\
 **Status:** Implementation specification\
-**Date:** 2026-12-16
+**Date:** 2026-12-29
 
 ------------------------------------------------------------------------
 
@@ -147,6 +147,8 @@ Keep Phase 1 dependencies small.
 -   `pydantic-settings` only if environment-variable settings are
     actually used.
 -   `PyYAML` for YAML parsing.
+-   `tzdata`, because Windows has no system IANA timezone database for
+    `zoneinfo`.
 
 ### Development dependencies
 
@@ -179,6 +181,10 @@ declarations. Commit `uv.lock`. Do not commit virtual environments.
 
 ### 6.2 Initial configuration files
 
+Composition rule: `--config` points to `base.yaml`. The loader also reads
+`data.yaml`, `portfolio.yaml` and `backtest.yaml` from the same folder. A
+top-level key defined twice is an error. All models set `extra="forbid"`.
+
 `configs/base.yaml` --- application identity, environment, timezone
 convention, log level, and local path roots.
 
@@ -200,7 +206,10 @@ app:
   name: trader
   environment: development
   log_level: INFO
+```
 
+``` yaml
+# data.yaml
 market:
   region: US
   timezone: America/New_York
@@ -259,8 +268,7 @@ daylight-saving boundary behavior where relevant.
 ### 7.4 Minimal shared models
 
 Implement only the models needed for the next phase, for example: -
-`InstrumentId` or a validated `Symbol`. - `Timeframe`. - `Bar` (if
-useful to establish the canonical contract now). - `DatasetMetadata` or
+`InstrumentId` or a validated `Symbol`. - `Timeframe`. - `Bar` (required). - `DatasetMetadata` or
 `DataSourceMetadata` if the data phase will depend on it. -
 `TargetPositionIntent` only if the interface boundary is being
 established now; otherwise finalize it in Phase 3. -
@@ -268,14 +276,19 @@ established now; otherwise finalize it in Phase 3. -
 
 For a canonical OHLCV bar, validate: - `high >= low`. - `high >= open`
 and `high >= close`. - `low <= open` and `low <= close`. - Non-negative
-volume. - Valid symbol and timeframe. - A consistent timestamp
-interval. - Finite numeric values; reject NaN and infinity at the domain
+volume. - Valid symbol and timeframe. - End after start; an `1h` bar may
+be shorter than 60 minutes but never longer. A `1d` bar covers one
+session, not 24 hours. - Finite numeric values; reject NaN and infinity at the domain
 boundary.
 
 Be precise about whether timestamps represent interval start or end.
 Recommended: store both `timestamp_start_utc` and `timestamp_end_utc` in
 the canonical bar contract. The bar is only available to a strategy
-after its end time.
+after its `available_at_utc`.
+
+Include `available_at_utc`, which must be at or after
+`timestamp_end_utc`. A strategy may use the bar only from that time.
+Calendar-based interval checks belong to Phase 2.
 
 Do not add provider-specific columns to the core `Bar` type. Keep source
 lineage in ingestion/dataset metadata.
@@ -379,6 +392,11 @@ rejected. - Valid OHLCV bar accepted. - Invalid OHLC relationships
 rejected. - Negative volume rejected. - Non-finite prices rejected. -
 Naive timestamps rejected. - Bar start must precede bar end.
 
+**Added in v1.1** - A 30-minute `1h` bar is accepted; a longer one is
+rejected. `available_at_utc` before the bar end is rejected.
+`America/New_York` loads in a fresh Windows environment. An unknown or
+duplicated config key fails validation.
+
 **Configuration** - Valid YAML loads. - Missing required settings fail
 clearly. - Invalid timezone or timeframe fails validation. -
 Unknown/unsupported values fail clearly. - Environment overrides, if
@@ -429,9 +447,7 @@ are not included in test output.
 3.  Create package skeleton and verify import.
 4.  Implement enums and foundational value objects.
 5.  Implement timestamp and clock conventions.
-6.  Implement canonical `Bar` model only if the schema is agreed;
-    otherwise document the pending decision and complete it at the start
-    of Phase 2.
+6.  Agree the canonical `Bar` schema and implement it in this phase.
 7.  Implement Pydantic config models and YAML loader.
 8.  Add logging setup and exception conventions.
 9.  Add CLI commands.

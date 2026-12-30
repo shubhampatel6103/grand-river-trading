@@ -1,9 +1,9 @@
 # Trader Platform --- Architecture & Project Goals
 
 **Document:** `01_architecture_and_goals.md`\
-**Version:** 1.0\
+**Version:** 1.1\
 **Status:** Proposed baseline for prototype v1\
-**Date:** 2026-12-16
+**Date:** 2026-12-29
 
 ------------------------------------------------------------------------
 
@@ -294,6 +294,15 @@ The exact schema must be finalized in Phase 1 core domain design.
 example, sleeve NAV or master portfolio NAV). Do not mix these
 conventions.
 
+Intent rules (v1.1):
+
+-   `target_weight` is a fraction of **sleeve NAV**.
+-   `timestamp` is the decision time (UTC). It must be at or after
+    `available_at` of every input used.
+-   Each emission lists every symbol the strategy holds or wants. `0.0`
+    means go flat. Omitting a held symbol is an error and the emission is
+    rejected.
+
 ### 7.2 Virtual strategy sleeves
 
 Each strategy receives an independent virtual book with: - Allocated
@@ -339,6 +348,11 @@ Fills, fees, and slippage must be allocated back to sleeves using a
 documented deterministic rule. Keep both: - Aggregate
 brokerage/portfolio ledger. - Sleeve-level virtual ledgers.
 
+When opposing sleeve orders net internally, the crossed quantity is
+booked to both sleeves at the same reference price as the external fill
+(or the reference price the fill model would have used if nothing trades
+externally). Report the costs saved by netting as a separate line.
+
 ## 8. Standalone and combined evaluation
 
 Every strategy must first be evaluated independently using a
@@ -371,8 +385,11 @@ metrics do not guarantee portfolio value.
 
 Minimum canonical OHLCV bar fields: - `symbol` - `timestamp_start_utc` -
 `timestamp_end_utc` - `open` - `high` - `low` - `close` - `volume` -
-`timeframe` - `session` or session classification - `source` -
+`timeframe` - `available_at_utc` - `session` or session classification - `source` -
 `dataset_version` or ingestion batch identifier
+
+`available_at_utc` is the earliest time a strategy may use the bar: bar
+end plus a configured publication lag for that source.
 
 Use explicit schemas and numeric types. Record provider-native
 timestamps and timezone interpretation in ingestion metadata where
@@ -391,6 +408,12 @@ useful.
 -   Avoid treating a bar's final close as known before that bar has
     completed.
 
+-   Hourly bars are anchored at the session open (09:30). A normal
+    session ends with a 30-minute bar (15:30--16:00); early closes also
+    produce a short bar. Check intervals against the exchange calendar,
+    not a fixed 60 minutes. Provider bars anchored on the clock hour must
+    not be relabeled to fit; rebuild them from finer data or reject them.
+
 ### 9.3 Corporate actions and price basis
 
 Distinguish raw/unadjusted prices from split-adjusted and
@@ -399,6 +422,11 @@ Ensure signal calculations, position quantities, dividend cash flows,
 and portfolio P&L use a consistent documented convention. Do not
 silently mix adjusted prices with executable historical prices.
 
+Store unadjusted bars and a separate corporate-actions table. Compute
+adjusted series as of the decision date. Use unadjusted prices for fills,
+share counts, commissions and price-level filters. If a provider only
+supplies adjusted data, record that as a limitation.
+
 ### 9.4 Universe and survivorship
 
 A current list of successful stocks tested backward creates survivorship
@@ -406,6 +434,10 @@ bias. The research universe must eventually support point-in-time
 membership or explicitly label a fixed-universe study as
 survivorship-biased. Universe construction is a separate data problem,
 not just a list in a config file.
+
+**Proposed v1 choice:** about 30 liquid ETFs, labeled as
+hindsight-selected. Point-in-time index membership with delisted price
+history is deferred until a suitable data source is found.
 
 ## 10. Technology baseline
 
@@ -539,6 +571,14 @@ limitations.
 No strategy is promoted to paper trading solely because of a high
 backtest Sharpe ratio.
 
+Statistical gates (proposed, agree before the first backtest):
+
+-   Log every backtest variant tried, including failures.
+-   Report Sharpe with a confidence interval and the trial count, and
+    adjust for multiple testing (for example, Deflated Sharpe Ratio).
+-   Reserve the most recent 2 years as a holdout. Open it once per
+    hypothesis; after that it no longer counts as out-of-sample.
+
 ## 14. Open decisions
 
 These must be decided and recorded before the relevant implementation
@@ -558,6 +598,9 @@ depends on them:
     risk budget.
 7.  Whether short selling is modeled in v1; if so, borrow availability
     and borrow costs must be acknowledged.
+
+8.  The first hypothesis to test. Until it is chosen, the first vertical
+    slice is daily bars only; `1h` stays in the schema.
 
 ## 15. Definition of success
 

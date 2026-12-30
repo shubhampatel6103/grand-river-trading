@@ -1,9 +1,9 @@
 # Trader Platform --- Phased Implementation Plan
 
 **Document:** `02_phased_implementation_plan.md`\
-**Version:** 1.0\
+**Version:** 1.1\
 **Status:** Proposed baseline for prototype v1\
-**Date:** 2026-12-16
+**Date:** 2026-12-29
 
 ------------------------------------------------------------------------
 
@@ -152,6 +152,12 @@ independence or fill a genuine gap.
 9.  Data quality report and gap detection.
 10. Corporate-action and price-adjustment metadata strategy.
 
+11. Session-anchored hourly bars, including short final bars, checked
+    against the exchange calendar.
+12. `available_at_utc` with a configured publication lag per source.
+13. Unadjusted bars plus a corporate-actions table; adjustment as of a
+    given date.
+
 ### Important controls
 
 -   Never silently fill missing bars.
@@ -196,6 +202,8 @@ implementation. Do not start with complex ML or a large strategy zoo.
 -   Build feature pipeline with explicit input/output schemas.
 -   Define strategy lifecycle and standardized target-intent output.
 -   Add strategy registry and parameter configuration.
+-   Start the trial registry with the first backtest and set the holdout
+    dates before looking at results.
 -   Create experiment manifest capturing code revision, data snapshot,
     parameters, dates, and universe.
 -   Add a baseline strategy as an engineering fixture, not as a presumed
@@ -244,6 +252,8 @@ accounting model.
 
 -   A signal calculated from a completed bar cannot fill at that same
     completed bar's close by default.
+-   Decisions use only bars whose `available_at_utc` has passed; the
+    order fills at the first eligible price after the decision.
 -   Use a next eligible bar/open or another explicitly justified
     execution assumption.
 -   Daily and hourly bar simulation cannot claim queue position or
@@ -273,8 +283,9 @@ accounting model.
 
 ### Scope
 
-Add multi-strategy coordination only after independent strategy
-simulation works.
+Add multi-strategy coordination only after at least one strategy passes
+standalone evaluation net of costs. Netted trades between sleeves use the
+cross-price rule in the architecture document.
 
 ### Work
 
@@ -330,6 +341,9 @@ trades/observations for the hypothesis. - Net performance after
 plausible costs. - Out-of-sample and walk-forward stability. - Parameter
 robustness. - Understandable drawdown and exposure profile. -
 Operationally testable signal and order behavior.
+
+Also require a logged trial count, a multiple-testing adjustment, a
+confidence interval on Sharpe, and a single pass on the holdout.
 
 ### Deliverables
 
@@ -397,6 +411,8 @@ validated source. 2. Normalize and save to Parquet with a manifest. 3.
 Load a date range using DuckDB. 4. Calculate a simple causal feature. 5.
 Run a basic strategy to produce target intents. 6. Save a reproducible
 experiment record.
+
+The first slice uses daily bars only.
 
 Do not build a sophisticated portfolio optimizer before this slice is
 trustworthy.
